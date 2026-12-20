@@ -1,0 +1,453 @@
+/* ==========================================================================
+   配色助手 · 基础层（全站共用，三个页面都引这一份）
+   --------------------------------------------------------------------------
+   分区导览
+     ① 复位与全局约束 …… 盒模型 / [hidden] / 字体渲染
+     ② 全站背景 ………… 固定背景图 + 统一兜底遮罩（三层结构）
+     ③ 设计令牌 :root …… 颜色 / 字体 / 尺度（答辩自查就按这几条）
+     ④ 排版工具类 ………… 字号四档、明度类、竖排签名
+     ⑤ 内容栏 .col ………… 全站唯一一条 1140 居中栏
+     ⑥ 顶栏 / 导航 ………… 三页同一套 DOM
+     ⑦ 按钮 / 输入框 / 徽章 / 语义色
+     ⑧ 页脚 / 复制提示 …… 收尾组件
+     ⑨ 可访问性与窄屏兜底
+   设计尺度约定（来自《设计基准》，答辩时按这几条自查）：
+     字号 4 档  32 / 20 / 16 / 13     间距 3 级  8 / 24 / 48
+     圆角 1 档  8                     内容栏    1140 居中
+   彩色只做两件事：显示色库里的颜色本身；表示合格 / 不合格。
+   本版为「零动画答辩版」：全站不使用 transition / animation，
+   悬停与选中态都是瞬时切换。
+   ========================================================================== */
+
+/* ── ① 复位与全局约束 ──────────────────────────────────────────────────── */
+
+/* 统一盒模型：padding 与 border 算在 width 之内。
+   色卡、面板都靠固定尺寸排版，不写这条每个卡片的实际宽度都会不同。 */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+/* [hidden] 必须真的隐藏：.guard / .board 用了 display:grid，
+   类选择器优先级高于浏览器默认的 [hidden]{display:none}。
+   不写这条 → 方案页会同时出现"防御态"和"正常态"两块内容。 */
+[hidden] { display: none !important; }
+
+/* 横屏时不自动放大字号；scroll-behavior 显式 auto
+   （答辩版零动画：即使系统/浏览器默认 smooth 也不做平滑滚动） */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; }
+
+/* ── ② 全站背景（三层结构） ──────────────────────────────────────────────
+   关键：body 本身必须透明，否则 ::before 的图会被完全盖住。
+   实测过：给 body 铺纯色底时，背景图可见面积 = 0%。
+     · body::before 图片层（z-index -2，最底）
+     · body::after  兜底遮罩层（z-index -1，压住图保证文字可读）
+     · 各区块自己的半透明底（内容层，见各页 CSS）
+   ────────────────────────────────────────────────────────────────────── */
+
+/* 图片层：固定铺满视口，全站共用一张 images/preview.jpg */
+body::before {
+  content: "";               /* 伪元素必须有 content 才生成 */
+  position: fixed;           /* 钉在视口，滚动时不动 → 各页共用同一背景 */
+  inset: 0;                  /* 上右下左都贴边 = 铺满 */
+  z-index: -2;               /* 沉到内容之下、遮罩层之下 */
+  pointer-events: none;      /* 装饰层，不吃点击（否则整页点不动） */
+  background-image: url(../images/preview.jpg);
+  background-size: cover;    /* 原图 864×864 是 1:1，铺 16:9 屏会裁掉纵向一部分 */
+  background-position: 22% 31%; /* 裁切偏上偏左：保住左上角那块光源（像素测量定的，别动） */
+  background-repeat: no-repeat;
+  background-color: #0d0b09; /* 图未加载完 / 极端比例下露出的边：用图的暗部同色，不闪白 */
+  filter: brightness(1.10) saturate(0.86) contrast(1.03);
+  /* 1.10 提亮（需求方定案，别再压暗）；0.86 去饱和（这张图红橙占比高，
+     不去饱和会跟六十个色卡抢注意力）；1.03 轻微找回提亮损失的层次 */
+}
+
+/* 兜底遮罩层：全站统一压暗，保证任何页面文字都不被图"糊掉"。
+   这是全站层——单页要更深的底，请在该页区块上加背景，不要来这里做特判。 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;               /* 在图片层之上、内容之下 */
+  pointer-events: none;
+  background: rgba(20, 18, 15, 0.32);  /* 与 --paper 同色相的半透明暖黑 */
+}
+
+/* 文档默认排版：暖白字 + 黑体 + 16px 正文档 */
+body {
+  margin: 0;                 /* 去掉浏览器默认 8px 外边距（否则 fixed 背景会露缝） */
+  background: transparent;   /* 让上面两层透出来；区块底色各区块自己铺 */
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;           /* 正文基准档 */
+  line-height: 1.7;          /* 中文长行的舒适行高 */
+  -webkit-font-smoothing: antialiased;  /* 暗底浅字：关掉次像素渲染，笔画更干净 */
+  text-rendering: optimizeLegibility;
+}
+
+/* ── ③ 设计令牌（改主题只改这里，别去各文件里散着改数值） ─────────────── */
+
+:root {
+  /* 界面底色：深暖灰，与背景图暗部呼应 */
+  --paper: #14120f;          /* 卡片 / 输入框的实底 */
+  --paper-2: #1e1b17;        /* 选中态、hover 态的次级底 */
+
+  /* 字色三级：暖白 → 灰白 → 弱灰
+     前两档做过像素级对比度核验（≥4.5:1）；--ink-3 只用于大字/装饰/占位 */
+  --ink: #f4efe4;
+  --ink-2: #c9c1b3;
+  --ink-3: #948d80;
+
+  --rule: rgba(244, 239, 228, 0.16);   /* 分隔线：暖白的 16% 透明，压得住但不出戏 */
+  --ok: #4a9d6f;                       /* 合格绿：全站仅有的两种语义色之一 */
+  --bad: #d4553f;                      /* 不合格红：只用于对比度未达标的行 */
+
+  /* 三套字族，各自有降级链（本机没装思源也能落到系统宋/雅黑） */
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;  /* 色名、标题：传统感 */
+  --sans: "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;     /* 正文 */
+  --mono: Consolas, "SFMono-Regular", "Courier New", monospace;                    /* 色值：对齐可读 */
+
+  /* 尺度：圆角 1 档 / 间距 3 级 / 栏宽 1 条（全部从这里取，不写裸数字） */
+  --r: 8px;
+  --s1: 8px;      /* 密：卡片间隙、行内元素间距 */
+  --s2: 24px;     /* 中：区块内间距、栅格 gap */
+  --s3: 48px;     /* 疏：区块之间、上下留白 */
+  --col: 1140px;  /* 全站唯一内容栏宽度 */
+
+  /* 粘性层高度常量：答辩版不跑 JS 测量，按桌面实测值写死。
+     顶栏 min-height 72 + 1px 下边框 = 73；横幅/状态栏 52 + 1px = 53。
+     用途：banner / status / list / peek 吸顶时要让开上一层，否则会互相叠住
+     （v1 的"搜索框被顶栏盖住"就是这个原因）。 */
+  --topbar-h: 73px;
+  --banner-h: 53px;
+  --status-h: 53px;
+}
+
+/* ── ④ 排版工具类 ──────────────────────────────────────────────────────── */
+
+/* 字号四档：正文只用这四个类，禁止临时发明新字号（可程序化校验的前提） */
+.t-32 { font-size: 32px; line-height: 1.35; }  /* 展示级：页面大标题 */
+.t-20 { font-size: 20px; line-height: 1.5; }   /* 小标题 / 品牌 */
+.t-16 { font-size: 16px; line-height: 1.7; }   /* 正文 */
+.t-13 { font-size: 13px; line-height: 1.7; }   /* 辅助信息：色值、计数、说明 */
+
+.serif { font-family: var(--serif); }
+
+/* 等宽 + 表格数字：色值、比值的数字宽度一致，竖着看能对齐 */
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+.dim { color: var(--ink-2); }      /* 次级文字（正文同级信息） */
+.dimmer { color: var(--ink-3); }   /* 弱提示（非必读信息） */
+
+/* 链接不改变颜色：本站强调靠版式层级，不靠把字染成蓝色 */
+a { color: inherit; }
+
+/* 竖排色名：本站三处复用的视觉签名（色卡 / 详情块 / 关于页书脊） */
+.vname {
+  writing-mode: vertical-rl;      /* 竖排、从上到下、列从右往左 */
+  text-orientation: upright;      /* 汉字正立，不旋转 90° */
+  font-family: var(--serif);
+  letter-spacing: 0.12em;         /* 竖排字距略松，像书签 */
+  line-height: 1;
+  user-select: none;              /* 装饰性文字，不参与选中复制 */
+}
+
+/* ── ⑤ 内容栏：全站只有这一条 ──────────────────────────────────────────── */
+
+/* 1140 居中 + 左右 24 安全边距。所有页面的直接内容都套这一层 */
+.col {
+  width: 100%;
+  max-width: var(--col);
+  margin: 0 auto;
+  padding: 0 var(--s2);
+}
+
+/* ── ⑥ 顶栏 / 导航（三页同一套 DOM） ──────────────────────────────────── */
+
+/* 顶栏：三页统一吸顶。
+   v1 只在首页滚动后才吸顶，且与 banner 同为 top:0 会叠住搜索框；答辩版一次理顺。
+   让位方式：下层元素用 --topbar-h（见 colors.css / scheme.css）。层序 topbar(30) > banner(20)。 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--rule);
+  /* 半透明 + 毛玻璃：背景图透上来，同时保证导航文字可读。
+     0.90 是像素实测值：顶栏常驻吸顶后，方案页浅色模板会从它底下穿过，
+     0.72 时导航灰字被顶到 4.37:1（不达标），0.90 拉回 ≥5:1。 */
+  background: rgba(20, 18, 15, 0.90);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);  /* saturate 1.1：毛玻璃不至于发灰 */
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+
+/* 顶栏内容行：左品牌右导航，两端对齐，72px 高（+1px 边框 = --topbar-h） */
+.topbar__in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  gap: var(--s2);
+}
+
+/* 品牌名：站名即首页链接，衬线 + 大字距做"印章感" */
+.brand {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.28em;
+  text-decoration: none;
+  padding: var(--s1) 0;        /* 撑出点击高度 */
+  white-space: nowrap;         /* 四个字不参与折行，窄屏靠整条换行 */
+}
+
+/* 下划线代替变色：保持"界面不上色"的约定 */
+.brand:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 右侧导航容器：整体贴右，窄屏允许折行（flex-wrap） */
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* 三个场景按钮的组：彼此间距用最小档（它们是一组，与"关于"才是两组） */
+.topnav__scenes {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+/* 单个场景入口 = 名字 + 门槛数值，整体可点。
+   透明 1px 边框是"占位"：hover / 选中时只改颜色，布局不跳动。 */
+.topnav__scene {
+  display: inline-flex;
+  align-items: baseline;       /* 名字 16px 与门槛 13px 按基线对齐 */
+  gap: 6px;
+  min-height: 44px;            /* 可点目标 ≥44px */
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.topnav__scene:hover {
+  color: var(--ink);
+  border-color: var(--rule);   /* 轻描边：hover 与选中态拉开一档 */
+}
+
+/* 当前场景：反白描边 + 次级深底。瞬时切换，无过渡 */
+.topnav__scene[aria-current="page"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--paper-2);
+}
+
+.topnav__name { font-family: var(--serif); }   /* 场景名用衬线，与门槛数字区分 */
+
+/* 门槛数值：等宽 + --ink-2（在深底上实测 ≥4.5:1，比 --ink-3 稳） */
+.topnav__th {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+/* 「关于」链接：与场景按钮同高，靠字重/下划线区分层级 */
+.topnav__link {
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  color: var(--ink-2);
+  padding: 0 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.topnav__link:hover,
+.topnav__link[aria-current="page"] { color: var(--ink); }
+
+/* 在关于页时给「关于」一条远距下划线（比边框轻，不与场景选中态打架） */
+.topnav__link[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+
+/* ── ⑦ 控件：按钮 / 输入框 / 徽章 / 语义色 ─────────────────────────────── */
+
+/* 按钮基座：默认描边档。尺寸用 min-height + 横向 padding，不用固定宽高
+   （中英文案长度不同也不会挤破） */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);              /* 预留图标/箭头与文字的间距 */
+  min-height: 44px;            /* 可点目标 ≥44px（验收自查项） */
+  padding: 0 var(--s2);
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;        /* 不继承浏览器默认字体（否则会跳成 Arial） */
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  text-decoration: none;       /* 同一套样式既用于 <button> 也用于 <a> */
+}
+
+/* hover = 填一层次级深底：不上色，只加对比 */
+.btn:hover { background: var(--paper-2); }
+
+/* 主按钮：反白实底（页面里唯一的"实心块"，一眼能找到） */
+.btn--solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* 主按钮 hover 稍微压暗，保证与常态可辨 */
+.btn--solid:hover { background: #ded7c8; }
+
+/* 小按钮：横幅/工具条里用。高度降到 38（非主要动作，不必 44） */
+.btn--sm {
+  min-height: 38px;
+  padding: 0 var(--s2);
+  font-size: 13px;
+}
+
+/* 安静档：弱化边框 + 灰字。用于「随机灵感」「复制链接」这类辅助动作 */
+.btn--quiet {
+  border-color: var(--rule);
+  color: var(--ink-2);
+}
+
+.btn--quiet:hover { border-color: var(--ink-3); color: var(--ink); }
+
+/* 禁用态：明确不可点（灰边灰字 + not-allowed 光标） */
+.btn:disabled {
+  border-color: var(--rule);
+  color: var(--ink-3);
+  cursor: not-allowed;
+  background: transparent;
+}
+
+/* 输入框：深色实底，与卡片同色，只靠 1px 描边分界 */
+.field {
+  min-height: 36px;
+  padding: 0 var(--s1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;              /* 单行输入：让 min-height 决定高度 */
+}
+
+.field::placeholder { color: var(--ink-3); }   /* 占位词比正文弱一档 */
+.field:hover { border-color: var(--ink-3); }
+
+/* 门槛徽章：三处复用（导航 / 横幅 / 全屏侧栏），只有文字不同。
+   border: currentColor → 描边自动跟着文字色走，改色不用改两处 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--s1);
+  border: 1px solid currentColor;
+  border-radius: var(--r);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.chip--scene { color: var(--ink-2); }          /* 场景门槛用的灰度 */
+
+/* 合格 / 不合格：全站唯一允许出现的第二种彩色（语义色） */
+.state { font-weight: 600; }
+.state--ok { color: var(--ok); }
+.state--bad { color: var(--bad); }
+
+/* ── ⑧ 页脚 / 复制提示 ─────────────────────────────────────────────────── */
+
+/* 页脚：数据来源与用法说明。13px 字直接压在背景图上只有 3.1:1（像素实测），
+   提字色救不回来 → 铺一层 .86 玻璃底，与方案页 .board 同规格。 */
+.foot {
+  margin-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  padding: var(--s2) 0 var(--s3);
+  background: rgba(20, 18, 15, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* 左右两段说明，窄屏自动折行 */
+.foot__in {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+/* 复制成功提示：JS 加 .is-on 显示、1.8s 后移除。
+   答辩版零动画 → 只切 opacity，不做位移与过渡。 */
+.toast {
+  position: fixed;             /* 浮在视口底部中央，不随滚动跑 */
+  left: 50%;
+  bottom: var(--s3);
+  transform: translateX(-50%); /* 配合 left:50% 做水平居中 */
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r);
+  background: var(--ink);      /* 反白块：在暗页面上最跳，确保被看见 */
+  color: var(--paper);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  pointer-events: none;        /* 平时（opacity 0）不吃点击，不会挡住底下按钮 */
+  z-index: 90;
+}
+
+.toast.is-on { opacity: 1; }
+
+/* ── ⑨ 可访问性与窄屏兜底 ──────────────────────────────────────────────── */
+
+/* 键盘焦点环：所有可交互元素统一 2px 暖白描边（不用浏览器默认蓝圈，
+   暗底上不够清楚，也和界面调性冲突）。只给键盘，不给鼠标点击 */
+.btn:focus-visible,
+a:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;         /* 外移 2px，不与组件自身描边糊在一起 */
+  border-radius: var(--r);
+}
+
+/* 只给读屏软件的文本（视觉隐藏，不 display:none —— 那样读屏也读不到） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;                /* 1px 也被裁掉，避免撑出滚动条 */
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;         /* 防读屏按换行断词 */
+  border: 0;
+}
+
+/* 窄屏兜底：实测顶栏在 ≤900px 才会折行（1024 时仍是 72px 单行）。
+   一旦折行，--topbar-h 常量就不再准、吸顶层会盖住内容 → 取消吸顶。
+   （色库页 banner / 方案页 status 的对应规则写在各自 CSS 里） */
+@media (max-width: 900px) {
+  .topbar { position: static; }
+}

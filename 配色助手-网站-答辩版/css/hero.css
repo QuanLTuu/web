@@ -1,0 +1,192 @@
+/* ==========================================================================
+   首页 · 开屏区（答辩版：纯静态，无任何动画）
+   --------------------------------------------------------------------------
+   分区导览
+     ① 页面骨架 ………… 开屏 100vh + 配色主页两段式
+     ② 开屏蒙版 ………… 保住背景图质感的同时托起文字
+     ③ 开屏三行文字 …… 站名 / 副行 / 参数行（左对齐共基线）
+     ④ 下滑提示 ………… 纯静态指示，可点击直接跳到色库（交互在 js/hero.js）
+     ⑤ 窄屏兜底 ………… <760px 的字号降级
+   本版已删除：滚动驱动动画、循环呼吸提示、过渡效果（需求方要求零动画）。
+   对比度口径：首屏站名按"大字 ≥3:1"验算；副行/参数行为已确认的 KNOWN 取舍
+   （首屏不压暗 + 文字旁不加衬底 + 整体提亮 1.10，三者同时成立时达不到 4.5:1）。
+   ========================================================================== */
+
+/* ── ① 页面骨架 ────────────────────────────────────────────────────────── */
+
+/* 开屏：正好占满第一屏。配色主页在文档流里接在它下面 —— 滚过一屏就到色库。
+   （v1 这里是 sticky 覆盖 + 滚动推挤，答辩版改为最朴素的普通流，行为可预期。） */
+.hero {
+  position: relative;      /* 给 ::before 蒙版和绝对定位的「下滑」当包含块 */
+  height: 100vh;           /* 一屏高：这是"先看到开屏、再滚到色库"的版式约定 */
+  display: grid;
+  place-items: center;     /* 内容整体在屏内居中（行内三块自身仍是左对齐） */
+  overflow: hidden;        /* 蒙版与投影不外溢到色库区 */
+  background: transparent; /* 透出 body::before 的全站图，本层不铺色 */
+}
+
+/* 配色主页容器：一整块压在原开屏下方，承载顶栏 / 横幅 / 色库 / 页脚 */
+.colors-entry {
+  position: relative;
+  /* 0.30 是刻意选的透光值：让背景图在色库页仍可见 ≥15%（tools/_check_pixels.js 判据）。
+     文字可读性不依赖这一层 —— 横幅自带 .86 玻璃、色卡与详情是实心 --paper。 */
+  background: rgba(20, 18, 15, 0.30);
+  border-top: 1px solid var(--rule);  /* 与开屏的分界线，避免两块"糊"在一起 */
+}
+
+/* ── ② 开屏蒙版（三层渐变叠加，只作用于首屏区域） ─────────────────────── */
+
+/* 目的：全站背景图不动（亮度 1.10 是定案），只在开屏这一屏内做局部明暗，
+   把左下的文字区压暗、右上的光源保住。三层从"面"到"角"递进： */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;              /* 蒙版自身在 .hero 背景之上、文字层（z-index 2）之下 */
+  pointer-events: none;    /* 不吃点击：「下滑」按钮在它上面仍然可点 */
+  background:
+    /* 第 1 层：以光源(16% 24%)为圆心的径向压暗 —— 圆心几乎透明，越往外越暗 */
+    radial-gradient(120% 95% at 16% 24%,
+      rgba(12, 10, 8, 0.04) 0%,
+      rgba(12, 10, 8, 0.26) 42%,
+      rgba(12, 10, 8, 0.58) 76%,
+      rgba(12, 10, 8, 0.84) 100%),
+    /* 第 2 层：自上而下的线性压暗，给下半屏的文字一个稳定落点 */
+    linear-gradient(to bottom, transparent 0%, rgba(12, 10, 8, 0.22) 52%, rgba(12, 10, 8, 0.80) 96%),
+    /* 第 3 层：左下角再补一层（文字实际所在位置），只压这一角，不动画面右上 */
+    radial-gradient(90% 80% at 10% 78%,
+      rgba(12, 10, 8, 0.34) 0%,
+      rgba(12, 10, 8, 0.16) 42%,
+      transparent 72%);
+}
+
+/* ── ③ 开屏三行文字（左对齐共基线） ────────────────────────────────────── */
+
+/* 三行的容器：grid 让每块自己决定宽度，justify-items:start 把它们钉在同一条左基线上。
+   （居中会让长短不一的三行边缘参差 —— 这是《设计基准》里"对齐"原则的落地） */
+.hero__inner {
+  position: relative;
+  z-index: 2;              /* 压在蒙版（z-index 0）之上 */
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);          /* 行间用中档间距 */
+  text-align: left;
+  margin-left: clamp(24px, 8vw, 120px);  /* 左边界随屏宽缩放，窄屏不至于贴边、宽屏不至于跑到中间 */
+  margin-right: auto;      /* 整块靠左，不居中 */
+  padding: 0 var(--s2);
+}
+
+/* 站名：本站唯一一处超出"四档字号"的展示级放大（首屏主视觉，故破例） */
+.hero__name {
+  position: relative;      /* 给 ::before 暗晕当包含块 */
+  margin: 0;
+  /* padding 用来托住投影的外溢，再用等量负 margin 把左缘拉回基线 ——
+     两者必须换算成同一个 px：em 在 padding 与 margin 里的参照字号不同会错位，
+     故按字号上限折算 148px × 0.14 ≈ 21px。（_check_hero_copy.js 实测三行起点 0px 差）*/
+  padding: 9px 21px;
+  margin-left: -21px;
+  font-family: var(--serif);
+  font-size: clamp(64px, 11vw, 148px);   /* 随屏宽缩放，两端夹住不失控 */
+  font-weight: normal;     /* 宋体本身够重，加粗会糊成一团 */
+  line-height: 1.05;
+  letter-spacing: 0.22em;  /* 大字距 = 匾额感 */
+  color: var(--ink);
+  width: fit-content;      /* 只包住文字，暗晕才不会铺满整行 */
+  /* 三层投影，逐层放大半径：贴边定轮廓 → 罩住笔画外缘 → 大半径把明暗交界铺开。
+     这是"首屏不压暗背景"前提下保证可读性的唯一手段 */
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.70),
+    0 2px 12px rgba(0, 0, 0, 0.60),
+    0 4px 40px rgba(0, 0, 0, 0.50);
+}
+
+/* 站名底下的极轻径向暗晕：左对齐后站名落在光源较亮处，实测会掉到 3:1 以下。
+   这一层只压"文字块范围内"一点点，把大字顶过 3:1，而不是做一块实底衬
+   （实底衬在 G 对比稿里被明确否掉）。 */
+.hero__name::before {
+  content: "";
+  position: absolute;
+  inset: -0.08em -0.1em;   /* 略微超出文字，边缘才有"晕"而不是"框" */
+  z-index: -1;             /* 落在文字之下 */
+  border-radius: 8px;
+  background: radial-gradient(120% 120% at 30% 50%,
+    rgba(12, 10, 8, 0.42) 0%,
+    rgba(12, 10, 8, 0.28) 55%,
+    rgba(12, 10, 8, 0) 100%);
+  pointer-events: none;
+}
+
+/* 副行：一句话说明本站做什么。纯文字 + 多层投影，不加任何衬底（需求方定案） */
+.hero__sub {
+  position: relative;
+  margin: 0;
+  font-size: 16px;         /* 正文档 */
+  line-height: 1.8;
+  letter-spacing: 0.14em;
+  color: #ffffff;          /* 纯白而非暖白：背景是暖调暗图，纯白更"跳"，能多争一点对比度 */
+  width: fit-content;
+  max-width: 100%;         /* 窄屏可折行，不横向溢出 */
+  /* 六层投影分三段协作：
+     ① 0.95 的两层贴身定笔画轮廓；② 0.90/0.82 的中半径罩住笔画外缘；
+     ③ 0.70/0.55 的大半径让明暗连成一片（层间必须重叠，否则露出背景） */
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    0 0 1px rgba(0, 0, 0, 0.95),
+    0 1px 2px rgba(0, 0, 0, 0.90),
+    0 2px 6px rgba(0, 0, 0, 0.82),
+    0 4px 16px rgba(0, 0, 0, 0.70),
+    0 8px 32px rgba(0, 0, 0, 0.55);
+}
+
+/* 参数行：`60 色 · 3 个场景`。用等宽字体，数字对齐，强化"工具感" */
+.hero__meta {
+  position: relative;
+  margin: 0;
+  width: fit-content;
+  font-family: var(--mono);
+  font-size: 13px;         /* 辅助档 */
+  letter-spacing: 0.1em;
+  color: var(--ink);       /* 小字用最高档字色 + 投影补边缘 */
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.85),
+    0 0 2px rgba(0, 0, 0, 0.75),
+    0 2px 8px rgba(0, 0, 0, 0.68),
+    0 4px 20px rgba(0, 0, 0, 0.50);
+}
+
+/* ── ④ 下滑提示（纯静态；点击/回车跳到色库，逻辑在 js/hero.js） ────────── */
+
+.hero__scroll {
+  position: absolute;      /* 挂在 .hero 底部，不参与 .hero__inner 的三行栅格 */
+  z-index: 2;
+  left: 50%;
+  bottom: var(--s3);
+  transform: translateX(-50%);  /* 水平居中 */
+  display: grid;
+  justify-items: center;
+  gap: 6px;                /* 文字与下方短竖线之间 */
+  color: var(--ink);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  text-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.82),
+    0 0 2px rgba(0, 0, 0, 0.70),
+    0 2px 8px rgba(0, 0, 0, 0.60);
+  /* v1 这里还有 2.4s 的循环呼吸动画 + animation-composition: add，答辩版全部删除 */
+}
+
+/* 文字下方的短竖线：暗示"往下"，纯装饰（currentColor 跟着文字色，改色不用改两处） */
+.hero__scroll::after {
+  content: "";
+  width: 1px;
+  height: 32px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* ── ⑤ 窄屏兜底（非目标环境，只要不溢出、不读不出去） ──────────────────── */
+
+@media (max-width: 760px) {
+  .hero__name { font-size: clamp(44px, 15vw, 88px); letter-spacing: 0.16em; }  /* 字距同步收紧，否则一行放不下四个字 */
+  .hero__sub { font-size: 14px; letter-spacing: 0.08em; }
+}

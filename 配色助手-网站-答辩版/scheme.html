@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配色方案 · 配色助手</title>
+<meta name="description" content="三套标好角色的五色配色，附正文对背景与标题对背景的对比度数值，一键复制 CSS 变量。">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scheme.css">
+<link rel="stylesheet" href="css/templates.css">
+</head>
+<body data-page="scheme">
+
+<!-- ===== ① 顶栏：品牌 + 三场景入口 + 关于（nav.js 填充场景） ===== -->
+<header class="topbar">
+  <div class="col topbar__in">
+    <a class="brand" href="index.html">配色助手</a>
+    <nav class="topnav" aria-label="主导航">
+      <div class="topnav__scenes" id="sceneNav"></div>
+      <a class="topnav__link" href="about.html" data-page="about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== ② 状态通栏（吸顶）：场景 + 门槛 + 当前主色 + 换主色 ===== -->
+<div class="status">
+  <div class="col status__in">
+    <div class="status__scene">
+      <span id="sceneName">网页</span>
+      <span class="chip chip--scene" id="sceneChip">4.5:1</span>
+    </div>
+    <div class="status__main" id="statusMain" hidden>
+      <span class="status__swatch" id="statusSwatch"></span>
+      <span class="status__name" id="statusName"></span>
+      <span class="status__hex" id="statusHex"></span>
+    </div>
+    <a class="btn btn--sm btn--quiet" id="changeColor" href="index.html" style="margin-left:auto">← 换主色</a>
+  </div>
+</div>
+
+<main class="col">
+
+  <!-- ===== ③ 防御态：没带 ?color= 直接访问时显示 ===== -->
+  <section class="guard" id="guard" hidden>
+    <h1>先选一个主色</h1>
+    <p>方案页需要一个主色才能生成配色。回色库挑一个，或者先随机来一个看看效果。</p>
+    <div class="guard__row">
+      <a class="btn btn--solid" id="guardColors" href="index.html">去色库选色</a>
+      <button class="btn btn--quiet" id="guardRandom" type="button">随机灵感</button>
+    </div>
+  </section>
+
+  <!-- ===== ④ 正常态：左变体目录（薄）+ 右详情（厚，含填色模板） ===== -->
+  <div class="board" id="board" hidden>
+
+    <!-- 左：变体目录，薄 -->
+    <section class="list" aria-labelledby="listTitle">
+      <div class="list__head">
+        <h2 id="listTitle">三套方案</h2>
+        <button class="btn btn--sm btn--quiet" id="shuffle" type="button">换风格</button>
+      </div>
+      <div id="items"></div>
+    </section>
+
+    <!-- 右：详情，厚 -->
+    <section class="detail" id="detail" aria-live="polite"></section>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="col foot__in">
+    <span>对比度按 WCAG 2.1 计算，两位小数。低于当前场景门槛的行标红，并给出可读的替代值。</span>
+    <span>配色由本地即时计算得出，不存任何数据；把地址栏的链接复制走，就能回到这套方案。</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 脚本加载顺序即依赖顺序：数据 → 算法 → 导航 → 模板结构 → 模板挂载 → 页面 -->
+<script src="js/colors-data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/template-mount.js"></script>
+<script src="js/scheme.js"></script>
+</body>
+</html>

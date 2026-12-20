@@ -1,0 +1,447 @@
+/* ==========================================================================
+   方案页（scheme.html）· 左变体目录（薄）+ 右详情（厚）
+   --------------------------------------------------------------------------
+   分区导览
+     ① 状态通栏（吸顶） …… 场景 + 门槛 + 当前主色 + 换主色
+     ② 双区栅格 ………… 左 32% 目录 / 右 68% 详情
+     ③ 左目录 ………… 三套变体条目（薄，只作导航）
+     ④ 右详情 ………… 五角色色块 / 对比度两行 / 操作 / 代码块
+     ⑤ 防御态 ………… 没带 ?color= 直接进来时的引导
+     ⑥ 玻璃工作区衬底 …… 给 .board/.guard 等压一层，隔离背景光斑
+     ⑦ 窄屏兜底
+   吸顶层序：topbar(z30) → status(z20, top=--topbar-h) → list(top 再让开 status)。
+   ⚠ 本版为「零动画答辩版」：状态瞬时切换，无 transition。
+   ⚠ 每个选择器只在此文件定义一次（v1 那种"末尾再覆盖一遍 .board/.item"已合并），
+     改数值只找一个地方，不会两处漂移。
+   ========================================================================== */
+
+/* ── ① 状态通栏 ─────────────────────────────────────────────────────────── */
+
+/* 吸顶在顶栏之下，滚动时始终显示"当前场景 + 当前主色"。
+   .86 玻璃底：栏内 13px 辅助字在这层上实测 ≥4.5:1（v1 的 .78 会跌破）。 */
+.status {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 20;             /* 低于顶栏 30 */
+  background: rgba(20, 18, 15, 0.86);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+  border-bottom: 1px solid var(--rule);  /* 52 + 1 = --status-h(53) 的来源 */
+}
+
+/* 状态栏内容行：左场景、右主色+换主色。窄屏可折行 */
+.status__in {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 52px;
+  flex-wrap: wrap;
+}
+
+/* 场景名 + 门槛徽章，基线对齐，整体不拆行 */
+.status__scene {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* 当前主色显示区：整组推到右边（margin-left:auto），与左场景信息对拉 */
+.status__main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* 主色小方点：背景色由 JS 内联写入。内描边保证浅色（月白）也能看见边界。
+   translateY(1px)：让方点与旁边 13px 文字的视觉中线对齐 */
+.status__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 228, 0.20);
+  transform: translateY(1px);
+}
+
+/* 主色色名：衬线，比 HEX 值略高一档以体现"这是主角" */
+.status__name {
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+
+/* 主色 HEX：等宽、--ink-2（在 .86 玻璃上实测达标，比 --ink-3 稳） */
+.status__hex {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-2);
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+/* ── ② 双区栅格 + 玻璃工作区衬底 ──────────────────────────────────────────
+   背景是提亮的图，内容直接压上去会有光斑干扰 → .board 整体坐在一层玻璃上。
+   .84 + blur：像素测量下全部文字达标 4.5:1，又保留约 16% 图可见度，不做死黑。
+   三条内/外描边（上亮下暗 + 投影）勾出"抬起的板"。 */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);  /* 左薄右厚 */
+  gap: var(--s2);
+  align-items: start;      /* 左右两栏各自高度，目录不跟详情拉齐 */
+  position: relative;
+  padding: var(--s2) var(--s2) var(--s3);
+  border-radius: var(--r);
+  background: rgba(20, 18, 15, 0.84);
+  -webkit-backdrop-filter: blur(10px) saturate(1.04);
+  backdrop-filter: blur(10px) saturate(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 239, 228, 0.10),   /* 顶部一条亮边 = 玻璃受光 */
+    inset 0 -1px 0 rgba(0, 0, 0, 0.30),        /* 底部一条暗边 = 厚度 */
+    0 20px 60px rgba(0, 0, 0, 0.42);           /* 外投影 = 浮起 */
+}
+
+/* ── ③ 左目录：三套变体（薄，只是导航） ────────────────────────────────── */
+
+/* 目录吸顶：位置要再让开状态通栏（顶栏 + status + 8）。窄屏改 static */
+.list {
+  display: grid;
+  gap: var(--s1);
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--status-h) + var(--s1));
+}
+
+/* 目录标题行：「三套方案」靠左，「换风格」按钮靠右 */
+.list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1);
+  margin-bottom: var(--s1);
+}
+
+/* 「三套方案」小标签：弱化处理（13px + 大字距），它只是分区名不是内容 */
+.list__head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 0.2em;
+  color: var(--ink-2);
+}
+
+/* 单个变体条目：<button>。左 34px 迷你预览条 + 右标题/比值 */
+.item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: var(--s1);
+  align-items: center;
+  padding: var(--s1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  /* 未选中：极浅的提亮底 + 轻模糊，透出下面的玻璃板，不做实心块 */
+  background: rgba(244, 239, 228, 0.035);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+/* 悬停：提亮一档，提示可点 */
+.item:hover {
+  border-color: var(--ink-3);
+  background: rgba(244, 239, 228, 0.09);
+}
+
+/* 选中项：反白描边 + 更深的实底（在玻璃板上"按下去"的感觉）+ 右侧圆点 */
+.item.is-on {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+  background: rgba(20, 18, 15, 0.72);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+/* 迷你预览条：五角色按上屏顺序叠成五行等高小格，一眼看清这套的明暗结构 */
+.item__mini {
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  height: 60px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.50);  /* 深色缝分隔五格 */
+}
+
+.item__txt { display: grid; gap: 2px; }   /* 标题 + 副行两行 */
+
+/* 变体名：宣纸底 / 墨底 / 素底 */
+.item__title {
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+}
+
+/* 副行：「15.25:1 合格」比值速览。--ink-2（在浅浮层底上实测达标） */
+.item__sub {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+/* 选中标记小圆点：默认隐藏，.is-on 时出现（纯 CSS，无 JS 参与） */
+.item__dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  margin-left: 4px;
+  transform: translateY(-2px);   /* 提到标题中线 */
+  opacity: 0;
+}
+
+.item.is-on .item__dot { opacity: 1; }
+
+/* ── ④ 右详情 ───────────────────────────────────────────────────────────── */
+
+/* 详情纵向堆叠：标题 → 填色模板 → 五色块 → 对比度行 → 操作 → 代码块 */
+.detail {
+  display: grid;
+  gap: var(--s2);
+}
+
+/* 详情头：变体名 + 生成说明，底部一条分隔线与内容区分 */
+.detail__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding-bottom: var(--s1);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* 变体大标题（宣纸底…）：32 展示档，与首页色名同级 */
+.detail__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: normal;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+}
+
+/* 生成规则说明（"主色调入纸白…"）：限宽保证行长可读，不铺满 68 栏 */
+.detail__note {
+  margin: var(--s1) 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.7;
+  max-width: 42em;
+}
+
+/* 五角色色块行：五格等宽。整行坐在一层中性衬底上 ——
+   色块本身千变万化，若透出背景光斑会影响"这色到底是明是暗"的判断 */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s1);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: rgba(20, 18, 15, 0.45);
+  padding: var(--s1);
+}
+
+/* 单个角色块：背景/文字色由 JS 内联写入（background = 该角色色，
+   color = inkOf() 算出的最可读前景）。上标签、下色值，space-between 拉开 */
+.role {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  min-height: 152px;
+  padding: var(--s1);
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;         /* 整块可点：点击复制该色（scheme.js renderRoles） */
+}
+
+/* 悬停：整块轻微压暗（用 filter 而非改背景，避免覆盖 JS 内联的色值） */
+.role:hover { filter: brightness(0.96); }
+
+/* 键盘聚焦：内缩的描边（offset 负值），保证落在色块内部不被相邻块裁掉 */
+.role:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* 角色名：背景 / 正文 / 标题 / 强调 / 分隔线 */
+.role__label {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+
+/* 角色 HEX：等宽大写。颜色由 inkOf 保证与块底色对比达标 */
+.role__hex {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* 角色对应的 CSS 变量名（--color-bg…）：最弱的一层信息。
+   ⚠ 不用 opacity 做层次：v1 的 opacity:.72 会把 inkOf 已算好的高对比文字
+   重新拉回 3~4.4:1（像素实测），故改为全不透明，靠字号/位置区分层级。 */
+.role__css {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+/* 对比度体检表：两行（正文对背景 / 标题对背景）。中性衬底同 .roles。 */
+.check {
+  display: grid;
+  border-top: 1px solid var(--rule);
+  background: rgba(20, 18, 15, 0.45);
+  padding: 0 var(--s1);
+  border-radius: var(--r);
+}
+
+/* 一行 = 一次完整体检：标签 | 真实着色样例 | 数值 | 合格判定。
+   样例文字用的就是这一对 fg/bg —— 所见即所得 */
+.row2 {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 116px 88px;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s1) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+}
+
+.row2__label { color: var(--ink-2); letter-spacing: 0.08em; }
+
+/* 着色样例小块：background=底色、color=前景（均 JS 内联）。内描边勾轮廓 */
+.row2__sample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 2px 10px;
+  border-radius: var(--r);
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  justify-self: start;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+/* 对比度数值：等宽 20px 右对齐，最抓眼 —— 这是本页要给老师看的数 */
+.row2__value {
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0;
+  text-align: right;
+  line-height: 1;
+}
+
+.row2__state { text-align: right; font-size: 13px; letter-spacing: 0.1em; }
+
+/* 未达标行：整行铺红底 + 负 margin 抵消 .check 内缩，让红底贯通；数值/判定转红加粗 */
+.row2.is-bad {
+  background: rgba(212, 85, 63, 0.10);
+  margin: 0 calc(var(--s1) * -1);
+  padding-left: var(--s1);
+  padding-right: var(--s1);
+}
+
+.row2.is-bad .row2__value,
+.row2.is-bad .row2__state { color: var(--bad); font-weight: 700; }
+
+/* 操作行：复制 CSS 变量 + 复制链接，横向排，窄屏换行 */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  flex-wrap: wrap;
+}
+
+/* CSS 变量代码块：深色"编辑器"底，等宽。变量名用暖黄高亮（唯一的第三色，
+   仅在代码块内出现，不违反"界面不上色"）。内容太长可横向滚 */
+.code {
+  margin: 0;
+  padding: var(--s2);
+  border-radius: var(--r);
+  background: #0d0b09;
+  color: #d9d2c4;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.85;
+  overflow-x: auto;
+  letter-spacing: 0;
+}
+
+.code b { color: #e8c48f; font-weight: normal; }   /* 变量名高亮 */
+
+/* ── ⑤ 防御态（没带 ?color= 直接访问方案页）────────────────────────────── */
+
+/* 同样坐在玻璃板上（与 .board 同规格），内容靠左排布，限宽不铺满 */
+.guard {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+  max-width: 620px;
+  position: relative;
+  padding: var(--s3);
+  border-radius: var(--r);
+  background: rgba(20, 18, 15, 0.84);
+  -webkit-backdrop-filter: blur(10px) saturate(1.04);
+  backdrop-filter: blur(10px) saturate(1.04);
+  box-shadow: inset 0 1px 0 rgba(244, 239, 228, 0.10), 0 20px 60px rgba(0, 0, 0, 0.42);
+}
+
+/* 防御态标题也是 32 展示档（这是"这一页当前唯一的 h1"） */
+.guard h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: normal;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+}
+
+.guard p { margin: 0; color: var(--ink-2); font-size: 16px; }
+
+/* 两个出口并排：去色库选色 / 随机灵感 */
+.guard__row { display: flex; gap: var(--s1); flex-wrap: wrap; }
+
+/* ── ⑦ 窄屏兜底 ─────────────────────────────────────────────────────────── */
+
+/* 1080 以下改单列，目录不再吸顶（没有左右分栏可跟随） */
+@media (max-width: 1080px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .list { position: static; }
+  .status__main { margin-left: 0; }
+}
+
+/* 顶栏折行的宽度：--topbar-h 常量不再准 → 状态通栏取消吸顶 */
+@media (max-width: 900px) {
+  .status { position: static; }
+}
+
+/* 760 以下：五色块改 3+2 排布（每块不至于太窄）；对比度行去列网格改堆叠，
+   着色样例在窄屏信息密度优先下隐藏（数值才是关键） */
+@media (max-width: 760px) {
+  .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row2 { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1); }
+  .row2__sample { display: none; }
+  .role { min-height: 112px; }
+}

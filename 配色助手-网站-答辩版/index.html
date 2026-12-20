@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配色助手 · 中国传统色，选好场景直接拿到能用的五个颜色</title>
+<meta name="description" content="从中国传统色里选一个主色，按网页 / PPT / 海报场景生成标好角色的五色配色，并算出正文对背景的对比度，一键复制 CSS 变量。">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/colors.css">
+</head>
+<body data-page="colors">
+
+<!-- ===== ① 开屏：固定一屏高，纯静态（点击「下滑」跳到色库） ===== -->
+<section class="hero" id="hero" aria-label="配色助手">
+  <div class="hero__inner">
+    <h1 class="hero__name">配色助手</h1>
+    <p class="hero__sub">从中国传统色里选一个主色，获得一套配色思路</p>
+    <p class="hero__meta">60 色 · 3 个场景</p>
+  </div>
+  <div class="hero__scroll" aria-hidden="true">下滑</div>
+</section>
+
+<!-- ===== ② 配色主页：顶栏 / 场景横幅 / 左色卡墙 + 右详情 / 页脚 ===== -->
+<div class="colors-entry" id="colorsEntry">
+
+<header class="topbar">
+  <div class="col topbar__in">
+    <a class="brand" href="index.html">配色助手</a>
+    <nav class="topnav" aria-label="主导航">
+      <div class="topnav__scenes" id="sceneNav"></div>
+      <a class="topnav__link" href="about.html" data-page="about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 场景横幅：当前场景名 + 门槛 + 搜索 + 随机灵感 -->
+<div class="banner">
+  <div class="col banner__in">
+    <div class="banner__scene">
+      <b id="sceneName">网页</b>
+      <span class="chip chip--scene" id="sceneChip">4.5:1</span>
+    </div>
+
+    <div class="banner__tools">
+      <div class="search">
+        <label class="sr-only" for="q">按色名搜索</label>
+        <input class="field" id="q" type="search" placeholder="搜索色名，如 月白" autocomplete="off">
+        <button class="search__clear" id="clearQ" type="button" aria-label="清除搜索" hidden>×</button>
+      </div>
+      <button class="btn btn--sm btn--quiet" id="random" type="button">随机灵感</button>
+      <span class="banner__count" id="count"></span>
+    </div>
+  </div>
+</div>
+
+<main class="col">
+  <div class="shelf">
+
+    <!-- 左：档案墙，密 -->
+    <section class="cards" id="cards" aria-label="色库列表"></section>
+
+    <!-- 右：详情，疏。悬停即换，不必点。 -->
+    <aside class="peek" id="peek" aria-live="polite" aria-label="色值详情"></aside>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="col foot__in">
+    <span>色值取自中国色（zhongguose.com）公开色卡，本站另行精选 60 个有代表性的色。</span>
+    <span>点任意色卡即选为主色，按当前场景门槛生成三套配色。</span>
+  </div>
+</footer>
+
+</div><!-- /.colors-entry -->
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/colors-data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/colors-page.js"></script>
+<script src="js/hero.js"></script>
+</body>
+</html>

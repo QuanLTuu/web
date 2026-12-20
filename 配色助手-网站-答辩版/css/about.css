@@ -1,0 +1,251 @@
+/* ==========================================================================
+   关于页（about.html）· 左色墙（密）+ 右书脊标语（疏）
+   --------------------------------------------------------------------------
+   分区导览
+     ① 一屏骨架 ………… 整页不滚，滚动只发生在色墙内部
+     ② 左色墙 ………… 六十条竖签（about.js 渲染），每条直达方案页
+     ③ 右立意区 ………… 问题陈述 + 书脊式竖排标语（坐玻璃底上）
+     ④ 页脚收口 ………… 一屏 flex 布局下的页脚处理
+     ⑤ 窄屏兜底
+   焦点是"密疏对比"：左边六十条色墙是密，右边一列竖排大字是疏。
+   ⚠ 本版为「零动画答辩版」：悬停瞬时切换，无 transition。
+   ========================================================================== */
+
+/* ── ① 一屏骨架 ─────────────────────────────────────────────────────────── */
+
+/* 整页锁死在一屏高、外层不滚：色墙自己在内部滚（见 .wall__grid），
+   这样"场景入口永远在第一屏可见"是版式保证，不是运气。 */
+body.home {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 中间区吃掉剩余高度。min-height:0 是关键：
+   flex 子项默认最小高度 = 内容高度，不写它色墙撑破一屏、外层就会出现滚动条 */
+.home main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 左右两栏：46 : 54（墙略窄、文字略宽）。stretch 让色墙顶到可用高度 */
+.stage {
+  flex: 1;
+  min-height: 0;           /* 同上：允许被压缩，内部才谈得上滚动 */
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  gap: var(--s3);
+  padding: var(--s3) 0 var(--s2);
+  align-items: stretch;
+}
+
+/* ── ② 左色墙：六十条竖签，点击 = 按网页场景生成方案 ───────────────────── */
+
+/* flex 容器：左侧 40px 留给竖排标签，右边是滚动的色条网格 */
+.wall {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  padding-left: 40px;
+}
+
+/* 竖排标签「库藏六十色」：它落在背景图较亮的云上，直接压字实测只有 3.11:1，
+   所以自带一小块玻璃底 + 字色提到 --ink-2，两层一起把它顶过 4.5:1。 */
+.wall__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  margin: 0;
+  padding: 8px 3px;
+  border-radius: 4px;
+  background: rgba(20, 18, 15, 0.82);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 0.3em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  line-height: 1;
+}
+
+/* 色条网格：5 列 × 96px 行，纵向在自己内部滚动（整页不滚的代价与前提） */
+.wall__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 96px;
+  gap: var(--s1);
+  overflow-y: auto;
+  padding-right: 4px;      /* 给滚动条留位置，不压住最后一条色签 */
+  align-content: start;
+  /* Firefox 细滚动条：暖白 28% 透明，弱化处理，别抢色卡 */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 239, 228, 0.28) transparent;
+}
+
+/* WebKit 内核（Edge/Chrome）下的同款细滚动条：轨道透明、滑块暖白 28% */
+.wall__grid::-webkit-scrollbar { width: 4px; }
+/* 滑块：与 Firefox 版同色，圆角 */
+.wall__grid::-webkit-scrollbar-thumb {
+  background: rgba(244, 239, 228, 0.28);
+  border-radius: 2px;
+}
+
+/* 一条色签：<a>，背景色由 about.js 内联写入（数据驱动） */
+.strip {
+  position: relative;
+  display: block;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 228, 0.11);  /* 浅色签的边界线 */
+  text-decoration: none;
+}
+
+/* 悬停 / 键盘聚焦：只加投影 + 提到上层（z-index 2），不做位移（零动画）。
+   v1 这里是 translateY(-3px)，答辩版删位移、保留投影作为可点反馈 */
+.strip:hover,
+.strip:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(244, 239, 228, 0.11), 0 4px 12px rgba(0, 0, 0, 0.58);
+  z-index: 2;
+}
+
+/* 签上的竖排色名：居中偏上，颜色由 inkOf() 实时算，保证在任意底色上可读 */
+.strip__name {
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+/* 底部小圆点：悬停才出现，暗示"还能点进去"。瞬时显隐，无过渡 */
+.strip__more {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.strip:hover .strip__more { opacity: 1; }
+
+/* ── ③ 右立意区：正文 + 书脊标语 ───────────────────────────────────────── */
+
+/* 整块坐在一层玻璃上：正文 16px 直接压在提亮后的图上实测只有 2.85~3.89:1，
+   与方案页 .board 同规格压到 .84 后全部达标（tools/_check_contrast_all.js 复测）。
+   两列：左内容栏自适应、右书脊按内容宽。 */
+.pitch {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+  align-items: start;
+  padding: var(--s2);
+  border-radius: var(--r);
+  background: rgba(20, 18, 15, 0.84);
+  -webkit-backdrop-filter: blur(10px) saturate(1.04);
+  backdrop-filter: blur(10px) saturate(1.04);
+  box-shadow:
+    inset 0 1px 0 rgba(244, 239, 228, 0.10),
+    0 20px 60px rgba(0, 0, 0, 0.36);
+}
+
+/* 正文列：段间距用中档，限宽 380 保证行长可读；整列靠右贴向书脊 */
+.pitch__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: 380px;
+  justify-self: end;
+  padding-top: var(--s1);  /* 与书脊大字的首字找齐 */
+}
+
+/* 问题陈述段落：两端对齐（中文长段落整齐度优先），行高 1.85 给暗色下的字重留呼吸 */
+.pitch__lede {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.85;
+  text-align: justify;
+}
+
+/* 书脊：竖排大字标语「查得到颜色／配不出方案」，贴最右一条窄栏。
+   右侧一条描边像书页的切口。这是本站竖排签名的第三处（也是最大的一处） */
+.pitch__line {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: normal;
+  line-height: 1.2;
+  letter-spacing: 0.24em;
+  margin: 0;
+  color: var(--ink);
+  border-right: 1px solid var(--rule);
+  padding-right: var(--s2);
+  align-self: stretch;     /* 拉满整栏高度，"书脊"才有通高的一根线 */
+}
+
+/* 底部提示行（场景入口在导航栏…）：13px 辅助信息，用 --ink-2 而非 --ink-3
+   —— 这行包含"数值"，是要真读的，不是装饰 */
+.pitch__hint {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.75;
+  letter-spacing: 0.02em;
+}
+
+/* 进色库的按钮靠左、按内容宽（不撑满整栏，撑满会像一条横幅） */
+.pitch__side .btn {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* ── ④ 一屏布局下的页脚处理 ─────────────────────────────────────────────── */
+
+/* 页脚不再需要外部留白：margin 归零、紧凑内边距，作为 flex 列尾固定 */
+.home .foot {
+  margin-top: 0;
+  padding: var(--s1) 0;
+  flex: none;              /* 不被压缩，始终可见 */
+}
+
+/* ── ⑤ 窄屏兜底（非目标环境，不横向滚动即可） ──────────────────────────── */
+
+/* 1180 以下：一屏约束解除（改回整页滚动），色墙给固定高度、内容单列 */
+@media (max-width: 1180px) {
+  body.home { height: auto; overflow: auto; }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .wall { height: 60vh; }
+  .pitch { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
+  .pitch__side { max-width: none; justify-self: stretch; }
+  .pitch__line { font-size: 20px; letter-spacing: 0.16em; }
+  .topnav { justify-content: flex-start; gap: var(--s1); }
+  .topbar__in { flex-wrap: wrap; padding-top: var(--s1); padding-bottom: var(--s1); }
+}
+
+/* 760 以下：书脊标语改横排（竖排在窄屏会把栏宽吃光），按钮区单列 */
+@media (max-width: 760px) {
+  .pitch { grid-template-columns: minmax(0, 1fr); }
+  .pitch__line { writing-mode: horizontal-tb; border-right: 0; padding-right: 0; font-size: 32px; }
+  .topnav__scenes { flex-wrap: wrap; }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关于 · 配色助手</title>
+<meta name="description" content="配色助手要解决的问题：从中国传统色里选一个主色，按场景生成标好角色、对比度达标的五色配色。">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/about.css">
+</head>
+<body class="home" data-page="about">
+
+<!-- ===== ① 顶栏：与首页/方案页同一套（场景入口在这里，本页只读） ===== -->
+<header class="topbar">
+  <div class="col topbar__in">
+    <a class="brand" href="index.html">配色助手</a>
+    <nav class="topnav" aria-label="主导航">
+      <div class="topnav__scenes" id="sceneNav"></div>
+      <a class="topnav__link" href="about.html" data-page="about">关于</a>
+    </nav>
+  </div>
+</header>
+
+<main class="col">
+  <div class="stage">
+
+    <!-- ===== ② 左：六十条色墙（密）= 「色库就在背后」的物证，about.js 渲染 ===== -->
+    <section class="wall" aria-labelledby="wall-label">
+      <h2 class="wall__label" id="wall-label">库藏六十色</h2>
+      <div class="wall__grid" id="wall"></div>
+    </section>
+
+    <!-- ===== ③ 右：问题陈述 + 书脊式竖排标语（疏）＋ CTA 进色库 ===== -->
+    <section class="pitch" aria-labelledby="pitch-title">
+      <div class="pitch__side">
+        <p class="pitch__lede">
+          中国色网站能查到五百多个颜色，也给了色值。但你挑出一个喜欢的之后，
+          底色用什么、正文用什么、标题用什么，还得回到自己页面里一层一层试——
+          试到在这块屏幕上看着行，投到教室的投影仪上却读不出来。
+        </p>
+        <p class="pitch__lede">
+          这个工具把中间那段省掉：选一个场景，点一个色，直接拿到五个标好角色的颜色，
+          旁边写着正文对背景的对比度。两个数值都过线，才允许你拿走。
+        </p>
+        <p class="pitch__hint">
+          场景入口在页面顶部导航栏：网页 4.5:1，PPT / 海报 7:1。点哪个，全站门槛就跟着变。
+        </p>
+
+        <a class="btn btn--solid" href="index.html">进色库挑一个色</a>
+      </div>
+
+      <h1 class="pitch__line" id="pitch-title">查得到颜色<br>配不出方案</h1>
+    </section>
+
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="col foot__in">
+    <span>色值取自中国色（zhongguose.com）公开色卡，本站另行精选 60 个有代表性的色。</span>
+    <span>对比度按 WCAG 2.1 计算：正文对背景 ≥ 4.5:1 为 AA 合格，≥ 7:1 为 AAA。</span>
+  </div>
+</footer>
+
+<script src="js/colors-data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/about.js"></script>
+</body>
+</html>
